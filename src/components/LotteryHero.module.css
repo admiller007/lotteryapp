@@ -1,0 +1,187 @@
+.hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  min-height: 24rem;
+  overflow: hidden;
+  padding: clamp(1.5rem, 5vw, 4.25rem);
+  color: #fff8ef;
+  background:
+    radial-gradient(ellipse at 83% 100%, #754154 0%, transparent 64%),
+    linear-gradient(135deg, #25182d, #3b243c);
+}
+
+.copy {
+  position: relative;
+  z-index: 1;
+  max-width: 30rem;
+}
+
+.copy h1 {
+  max-width: 12ch;
+  font-size: clamp(2.5rem, 5.7vw, 5.5rem);
+  font-weight: 700;
+  letter-spacing: -0.055em;
+  line-height: 0.98;
+  text-wrap: balance;
+}
+
+.copy p {
+  max-width: 30ch;
+  margin-top: 1rem;
+  color: #f2dbe3;
+  font-size: clamp(1rem, 1.8vw, 1.25rem);
+  line-height: 1.5;
+}
+
+.art {
+  position: absolute;
+  right: clamp(0rem, 3vw, 2.5rem);
+  bottom: -2rem;
+  display: grid;
+  width: clamp(14rem, 32vw, 23rem);
+  aspect-ratio: 1.35;
+  place-items: center;
+  pointer-events: none;
+}
+
+.ring {
+  position: absolute;
+  width: 86%;
+  aspect-ratio: 1;
+  border: 1px solid #ffc4ab38;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.375rem #ffc4ab12, 0 0 0 2.75rem #ffc4ab0a;
+}
+
+.ticket,
+.backTicket {
+  position: absolute;
+  width: 69%;
+  aspect-ratio: 2.05;
+  border: 1px solid #fff4df8c;
+  border-radius: 0.65rem;
+  box-shadow: 0 0.8rem 1.6rem #1e102c48;
+}
+
+.backTicket {
+  background: #a75876;
+  transform: translate(3%, 10%) rotate(13deg);
+}
+
+.ticket {
+  display: grid;
+  grid-template-columns: 3fr 1fr;
+  padding: 0.35rem;
+  color: #57283e;
+  background: linear-gradient(120deg, #ffdbb5, #fca48d);
+  transform: translate(-5%, -8%) rotate(-14deg);
+}
+
+.ticketFace,
+.ticketStub {
+  display: grid;
+  place-items: center;
+  border: 1px solid #57283e44;
+}
+
+.ticketFace {
+  border-right: 0;
+  border-radius: 0.4rem 0 0 0.4rem;
+}
+
+.ticketLogo {
+  display: block;
+  width: 32%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 20%;
+  background: #fff;
+}
+
+.ticketLogo img {
+  display: block;
+  width: auto;
+  max-width: none;
+  height: 100%;
+  /* Center the emblem at the left of the horizontal wordmark. */
+  transform: translateX(-1.3%);
+}
+
+.ticketStub {
+  border-left-style: dashed;
+  border-radius: 0 0.4rem 0.4rem 0;
+}
+
+.ticketStub span {
+  width: 45%;
+  height: 45%;
+  background: repeating-linear-gradient(90deg, #57283e 0 1px, transparent 1px 3px, #57283e 3px 5px, transparent 5px 7px);
+}
+
+.sparkle {
+  position: absolute;
+  top: 10%;
+  right: 9%;
+  width: 9%;
+  height: auto;
+  color: #ffddae;
+}
+
+.compact {
+  min-height: 15rem;
+  align-content: center;
+  padding-block: 2.5rem;
+  border-radius: 1.5rem;
+}
+
+.compact .copy h1 {
+  max-width: none;
+  font-size: clamp(2.25rem, 5vw, 4rem);
+  text-wrap: wrap;
+}
+
+.compact .art {
+  right: clamp(0rem, 7vw, 6rem);
+  bottom: 50%;
+  width: clamp(13rem, 27vw, 20rem);
+  transform: translateY(50%);
+}
+
+@media (max-width: 767px) {
+  .hero {
+    min-height: 13rem;
+  }
+
+  .hero .art {
+    right: -0.5rem;
+    bottom: -1.75rem;
+    width: 10rem;
+    transform: none;
+  }
+
+  .copy p {
+    max-width: 22ch;
+  }
+}
+
+@media (max-width: 479px) {
+  .hero {
+    min-height: 0;
+    padding-block: 1.75rem;
+  }
+
+  .hero .art {
+    right: -0.85rem;
+    bottom: -2rem;
+    width: 8rem;
+  }
+}
+
+@media (max-width: 359px) {
+  .hero .art {
+    display: none;
+  }
+}

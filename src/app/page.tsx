@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAppContext } from '@/context/AppContext';
+import LotteryHero from '@/components/LotteryHero';
 import PrizeGrid from "@/components/PrizeGrid";
 import { Skeleton } from '@/components/ui/skeleton';
 import { getPrizes, convertFirebasePrizeToAppPrize, getPrizeTiers, convertFirebasePrizeTierToAppTier } from '@/lib/firebaseService';
@@ -94,22 +95,18 @@ export default function HomePage() {
 
   return (
     <section className="space-y-8">
-      <div>
-        <h2 className="text-3xl font-bold font-headline text-center mb-2">Available Prizes</h2>
-        <p className="text-center text-muted-foreground mb-8">
-          Allocate your tickets to the prizes you want to win! You can only win one prize.
-        </p>
-        {process.env.NODE_ENV === 'development' && (
-          <div className="text-center mb-4">
-            <button 
-              onClick={clearCacheAndReload}
-              className="text-xs text-blue-600 underline"
-            >
-              Clear Cache & Reload Firebase Prizes
-            </button>
-          </div>
-        )}
-      </div>
+      <LotteryHero
+        compact
+        title="Available Prizes"
+        description="Put your tickets toward the prizes you’d like to win. You can win one prize."
+      />
+      {process.env.NODE_ENV === 'development' && (
+        <div className="text-center">
+          <button onClick={clearCacheAndReload} className="text-xs text-blue-600 underline">
+            Clear Cache & Reload Firebase Prizes
+          </button>
+        </div>
+      )}
       <PrizeGrid />
     </section>
   );
