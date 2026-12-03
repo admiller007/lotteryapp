@@ -1,4 +1,6 @@
-import { Heart, Sparkle } from 'lucide-react';
+import Image from 'next/image';
+import { Sparkle } from 'lucide-react';
+import accoladeLogo from '../../public/accolade-healthcare.png';
 import styles from './LotteryHero.module.css';
 
 interface LotteryHeroProps {
@@ -18,7 +20,11 @@ export default function LotteryHero({ title, description, compact }: LotteryHero
         <div className={styles.ring} />
         <div className={styles.backTicket} />
         <div className={styles.ticket}>
-          <div className={styles.ticketFace}><Heart fill="currentColor" /></div>
+          <div className={styles.ticketFace}>
+            <span className={styles.ticketLogo}>
+              <Image src={accoladeLogo} alt="" unoptimized />
+            </span>
+          </div>
           <div className={styles.ticketStub}><span /></div>
         </div>
         <Sparkle className={styles.sparkle} fill="currentColor" />

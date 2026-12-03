@@ -76,7 +76,7 @@ export default function LoginPage() {
   return (
     <div className="mx-auto grid max-w-6xl overflow-hidden rounded-3xl bg-card shadow-xl ring-1 ring-black/5 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
       <LotteryHero
-        title="The ACCO Prize Lottery"
+        title="Prize Lottery"
         description="Put your tickets toward the prizes you’d love to win."
       />
       <Card className="w-full self-center rounded-none border-0 bg-transparent shadow-none sm:p-3 lg:p-8">

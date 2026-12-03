@@ -11,7 +11,7 @@ import { computeRecapStats, type FacilityRow, type RecapStats, type RecapWin } f
 import type { DirectoryUser, Prize } from '@/lib/types';
 
 const UNDERDOG_KEY = 'recapShowUnderdog';
-const DEFAULT_EVENT_NAME = process.env.NEXT_PUBLIC_EVENT_NAME || 'ACCO-LOTTERY';
+const DEFAULT_EVENT_NAME = process.env.NEXT_PUBLIC_EVENT_NAME || 'Accolade Healthcare Prize Lottery';
 
 const TICK_MS = 100;
 const MONTAGE_PAGE_MS = 3200;

@@ -5,8 +5,8 @@ import { Toaster } from '@/components/ui/toaster';
 import AppHeader from '@/components/AppHeader';
 
 export const metadata: Metadata = {
-  title: 'ACCO-LOTTERY',
-  description: 'ACCO-LOTTERY – A Chinese auction application',
+  title: 'Accolade Healthcare Prize Lottery',
+  description: 'The Accolade Healthcare prize lottery',
 };
 
 export default function RootLayout({

@@ -1,13 +1,15 @@
 
 "use client";
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Settings, LogIn, LogOut, UserCircle, ShieldCheck, Trophy, Camera, Heart } from 'lucide-react';
+import { Settings, LogIn, LogOut, UserCircle, ShieldCheck, Trophy, Camera } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import UserTicketInfo from './UserTicketInfo';
 import { useAppContext } from '@/context/AppContext';
+import accoladeLogo from '../../public/accolade-healthcare.png';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -36,11 +38,8 @@ export default function AppHeader() {
   return (
     <header className="sticky top-0 z-40 px-3 pt-3 sm:px-4 sm:pt-4">
       <div className="container mx-auto flex items-center justify-between gap-2 rounded-2xl border border-white/15 bg-[#25182d] px-2 py-2 text-white shadow-lg min-[360px]:px-3 sm:gap-3 sm:px-5 sm:py-3">
-        <Link href="/" className="flex min-w-0 items-center gap-1.5 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffb098] min-[360px]:gap-2 sm:gap-3">
-          <span className="grid size-7 shrink-0 place-items-center rounded-[0.65rem] bg-[#ffb098] text-[#371c30] min-[360px]:size-8 sm:size-10">
-            <Heart aria-hidden="true" className="size-4 fill-current sm:size-5" />
-          </span>
-          <span className="truncate font-headline text-xs font-bold tracking-tight min-[360px]:text-sm sm:text-xl">ACCO-LOTTERY</span>
+        <Link href="/" className="flex min-h-10 w-[10rem] min-w-0 items-center rounded-lg bg-white px-2 py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffb098] sm:w-[13.5rem]">
+          <Image src={accoladeLogo} alt="Accolade Healthcare" className="h-auto w-full" unoptimized />
         </Link>
         <div className="flex shrink-0 items-center gap-1 sm:gap-4">
           {isHydrated && (
