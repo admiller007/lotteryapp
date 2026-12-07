@@ -1,11 +1,17 @@
 
 "use client";
-import type { Dispatch, ReactNode } from 'react';
-import React, { createContext, useContext, useReducer, useMemo, useEffect, useRef } from 'react';
+import React, { useReducer, useMemo, useEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
 import type { Prize, AppUser, AuctionContextState, AuctionAction, PrizeTier, DirectoryUser } from '@/lib/types';
 import type { FirebasePrize, FirebaseUser } from '@/lib/firebaseService';
 import { toast } from '@/hooks/use-toast';
 import { PARTY_CHECKIN_FLAG_KEY } from '@/lib/partyCheckIn';
+import { AppDispatchProvider, useAppDispatch } from '@/context/AppDispatchContext';
+import { AuthProvider } from '@/context/AuthContext';
+import { PrizesProvider } from '@/context/PrizesContext';
+import { WinnersProvider } from '@/context/WinnersContext';
+import { LotterySettingsProvider } from '@/context/SettingsContext';
+import { AllocationsProvider } from '@/context/AllocationsContext';
 
 // Older versions saved the whole app state, including every user's PIN, here.
 const LEGACY_STORAGE_KEY = 'lotteryAppState';
@@ -146,22 +152,6 @@ const pickWinnerWithConflictCheck = (
 
   return { winnerId, conflictPrizeId };
 };
-
-const AppContext = createContext<{
-  state: AuctionContextState;
-  dispatch: Dispatch<AuctionAction>;
-  remainingTickets: number;
-  isAdmin: boolean;
-  isHydrated: boolean;
-  logout: () => Promise<void>;
-}>({
-  state: initialState,
-  dispatch: () => null,
-  remainingTickets: 0,
-  isAdmin: false,
-  isHydrated: false,
-  logout: async () => {},
-});
 
 const auctionReducer = (state: AuctionContextState, action: AuctionAction): AuctionContextState => {
   switch (action.type) {
@@ -1262,23 +1252,64 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
 
   const isAdmin = !!state.currentUser?.isAdmin;
 
+  // Each slice is memoized on its own piece of state, so a consumer only
+  // re-renders when the slice it subscribes to actually changes.
+  const authValue = useMemo(
+    () => ({
+      currentUser: state.currentUser,
+      isAdmin,
+      isHydrated,
+      logout,
+      lastAction: state.lastAction,
+    }),
+    [state.currentUser, state.lastAction, isAdmin, isHydrated, logout]
+  );
+  const prizesValue = useMemo(
+    () => ({ prizes: state.prizes, prizeTiers: state.prizeTiers, allUsers: state.allUsers }),
+    [state.prizes, state.prizeTiers, state.allUsers]
+  );
+  const winnersValue = useMemo(
+    () => ({
+      winners: state.winners,
+      pendingConflict: state.pendingConflict,
+      drawsPaused: state.drawsPaused,
+      winnersSynced: state.winnersSynced,
+    }),
+    [state.winners, state.pendingConflict, state.drawsPaused, state.winnersSynced]
+  );
+  const settingsValue = useMemo(
+    () => ({
+      isAuctionOpen: state.isAuctionOpen,
+      allocationsOpen: state.allocationsOpen,
+      drawStyle: state.drawStyle,
+    }),
+    [state.isAuctionOpen, state.allocationsOpen, state.drawStyle]
+  );
+  const allocationsValue = useMemo(
+    () => ({
+      allocatedTickets: state.currentUser?.allocatedTickets ?? {},
+      remainingTickets,
+    }),
+    [state.currentUser?.allocatedTickets, remainingTickets]
+  );
+
   return (
-    <AppContext.Provider value={{ state, dispatch, remainingTickets, isAdmin, isHydrated, logout }}>
-      {children}
-    </AppContext.Provider>
+    <AppDispatchProvider value={dispatch}>
+      <AuthProvider value={authValue}>
+        <PrizesProvider value={prizesValue}>
+          <WinnersProvider value={winnersValue}>
+            <LotterySettingsProvider value={settingsValue}>
+              <AllocationsProvider value={allocationsValue}>{children}</AllocationsProvider>
+            </LotterySettingsProvider>
+          </WinnersProvider>
+        </PrizesProvider>
+      </AuthProvider>
+    </AppDispatchProvider>
   );
 };
 
-export const useAppContext = () => {
-  const context = useContext(AppContext);
-  if (context === undefined) {
-    throw new Error('useAppContext must be used within an AppProvider');
-  }
-  return context;
-};
-
 export const useFirebaseLogin = () => {
-  const { dispatch } = useAppContext();
+  const dispatch = useAppDispatch();
 
   // The server checks the PIN and returns a Firebase sign-in token. Signing in
   // with it fires the auth listener in AppProvider, which loads the profile

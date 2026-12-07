@@ -1,13 +1,13 @@
 "use client";
 import React from 'react';
 import { useRouter } from 'next/navigation';
-import { useAppContext } from '@/context/AppContext';
+import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AlertCircle, LogOut } from 'lucide-react';
 
 export default function InactivePage() {
-  const { state, logout, isHydrated } = useAppContext();
+  const { currentUser, logout, isHydrated } = useAuth();
   const router = useRouter();
 
   const handleLogout = async () => {
@@ -18,14 +18,14 @@ export default function InactivePage() {
   // Redirect to home if user is not inactive
   React.useEffect(() => {
     if (!isHydrated) return;
-    if (!state.currentUser) {
+    if (!currentUser) {
       router.push('/login');
-    } else if (state.currentUser.status !== 'inactive') {
+    } else if (currentUser.status !== 'inactive') {
       router.push('/');
     }
-  }, [state.currentUser, isHydrated, router]);
+  }, [currentUser, isHydrated, router]);
 
-  if (!state.currentUser || state.currentUser.status !== 'inactive') {
+  if (!currentUser || currentUser.status !== 'inactive') {
     return null; // Prevent flash of content before redirect
   }
 
@@ -41,7 +41,7 @@ export default function InactivePage() {
         <CardContent className="text-center space-y-6">
           <div className="space-y-2">
             <p className="text-muted-foreground">
-              Hello {state.currentUser.firstName} {state.currentUser.lastName},
+              Hello {currentUser.firstName} {currentUser.lastName},
             </p>
             <p className="text-muted-foreground">
               Your account is currently inactive. You cannot access the lottery at this time.

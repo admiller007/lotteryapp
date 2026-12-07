@@ -2,7 +2,8 @@
 "use client";
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAppContext } from '@/context/AppContext';
+import { useAuth } from '@/context/AuthContext';
+import { useAppDispatch } from '@/context/AppDispatchContext';
 import LotteryHero from '@/components/LotteryHero';
 import PrizeGrid from "@/components/PrizeGrid";
 import { Skeleton } from '@/components/ui/skeleton';
@@ -10,7 +11,8 @@ import { getPrizes, convertFirebasePrizeToAppPrize, getPrizeTiers, convertFireba
 import { toast } from '@/hooks/use-toast';
 
 export default function HomePage() {
-  const { state, dispatch, isAdmin, isHydrated } = useAppContext();
+  const { currentUser, isAdmin, isHydrated } = useAuth();
+  const dispatch = useAppDispatch();
   const router = useRouter();
   const [loadingPrizes, setLoadingPrizes] = useState(false);
 
@@ -65,15 +67,15 @@ export default function HomePage() {
   useEffect(() => {
     if (!isHydrated) return; // Wait until we know whether someone is signed in
 
-    if (!state.currentUser) {
+    if (!currentUser) {
       router.push('/login');
-    } else if (state.currentUser.status === 'inactive' && !isAdmin) {
+    } else if (currentUser.status === 'inactive' && !isAdmin) {
       // Redirect inactive users to the inactive page (except for admin users)
       router.push('/inactive');
     }
-  }, [state.currentUser, isAdmin, isHydrated, router]);
+  }, [currentUser, isAdmin, isHydrated, router]);
 
-  if (state.currentUser === undefined || !state.currentUser) {
+  if (!currentUser) {
     // Show a loading state or skeleton while checking auth / redirecting
     return (
       <div className="space-y-8">

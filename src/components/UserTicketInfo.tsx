@@ -1,11 +1,12 @@
 "use client";
-import { useAppContext } from "@/context/AppContext";
 import { useEffect, useState } from "react";
+import { useAuth } from "@/context/AuthContext";
+import { useAllocations } from "@/context/AllocationsContext";
 import TicketStub from "./TicketStub";
 
 export default function UserTicketInfo() {
-  const { state, remainingTickets } = useAppContext();
-  const { currentUser } = state;
+  const { currentUser } = useAuth();
+  const { remainingTickets } = useAllocations();
   const [isHydrated, setIsHydrated] = useState(false);
 
   useEffect(() => {

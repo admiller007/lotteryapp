@@ -2,7 +2,12 @@
 "use client";
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAppContext, toDirectory } from '@/context/AppContext';
+import { toDirectory } from '@/context/AppContext';
+import { useAuth } from '@/context/AuthContext';
+import { useAppDispatch } from '@/context/AppDispatchContext';
+import { usePrizes } from '@/context/PrizesContext';
+import { useWinners } from '@/context/WinnersContext';
+import { useLotterySettings } from '@/context/SettingsContext';
 import type { Prize } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -29,9 +34,12 @@ import { format } from 'date-fns';
 type PrizeFormData = Omit<Prize, 'id' | 'entries' | 'totalTicketsInPrize' | 'winnerId'>;
 
 export default function AdminPage() {
-  const { state, dispatch, isAdmin, isHydrated } = useAppContext();
+  const { isAdmin, isHydrated, lastAction, currentUser } = useAuth();
+  const dispatch = useAppDispatch();
+  const { prizes, prizeTiers, allUsers } = usePrizes();
+  const { winners } = useWinners();
+  const { isAuctionOpen } = useLotterySettings();
   const router = useRouter();
-  const { prizes, isAuctionOpen, winners, allUsers, currentUser } = state;
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingPrize, setEditingPrize] = useState<Prize | null>(null);
@@ -301,20 +309,20 @@ export default function AdminPage() {
   useEffect(() => {
     // SINGLE_WINNER_DRAWN is announced by the winner reveal in WinnerDrawing;
     // a toast here would give the name away while the reel is still spinning.
-    if (state.lastAction?.type === 'NO_ENTRIES_ERROR') {
+    if (lastAction?.type === 'NO_ENTRIES_ERROR') {
       toast({
         title: "Cannot Draw Winner",
-        description: `No entries found for ${state.lastAction.prizeName}`,
+        description: `No entries found for ${lastAction.prizeName}`,
         variant: "destructive",
       });
-    } else if (state.lastAction?.type === 'ERROR') {
+    } else if (lastAction?.type === 'ERROR') {
       toast({
         title: "Error",
-        description: state.lastAction.message,
+        description: lastAction.message,
         variant: "destructive",
       });
     }
-  }, [state.lastAction]);
+  }, [lastAction]);
 
   if (!isHydrated) {
     return (
@@ -847,12 +855,12 @@ export default function AdminPage() {
   });
 
   // Stats for overview
-  const totalPrizes = state.prizes.length;
-  const prizesWithEntriesCount = state.prizes.filter(p => p.entries.length > 0).length;
-  const totalTiers = (state.prizeTiers?.length) || 0;
+  const totalPrizes = prizes.length;
+  const prizesWithEntriesCount = prizes.filter(p => p.entries.length > 0).length;
+  const totalTiers = (prizeTiers?.length) || 0;
   const totalUsers = firebaseUsers.length;
-  const totalTickets = state.prizes.reduce((sum, p) => sum + (p.totalTicketsInPrize || 0), 0);
-  const winnersCount = Object.values(state.winners).reduce((sum, winnerIds) => sum + winnerIds.length, 0);
+  const totalTickets = prizes.reduce((sum, p) => sum + (p.totalTicketsInPrize || 0), 0);
+  const winnersCount = Object.values(winners).reduce((sum, winnerIds) => sum + winnerIds.length, 0);
 
   return (
     <div className="space-y-8">
