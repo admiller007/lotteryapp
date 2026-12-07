@@ -8,7 +8,7 @@ import { Settings, LogIn, LogOut, UserCircle, ShieldCheck, Trophy, Camera } from
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import UserTicketInfo from './UserTicketInfo';
-import { useAppContext } from '@/context/AppContext';
+import { useAuth } from '@/context/AuthContext';
 import accoladeLogo from '../../public/accolade-healthcare.png';
 import {
   DropdownMenu,
@@ -20,8 +20,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 export default function AppHeader() {
-  const { state, logout, isAdmin } = useAppContext();
-  const { currentUser } = state;
+  const { currentUser, logout, isAdmin } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const [isHydrated, setIsHydrated] = useState(false);

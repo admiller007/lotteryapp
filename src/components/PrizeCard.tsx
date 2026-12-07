@@ -5,7 +5,10 @@ import type { Prize } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import TicketAllocator from './TicketAllocator';
-import { useAppContext } from '@/context/AppContext';
+import { useAuth } from '@/context/AuthContext';
+import { usePrizes } from '@/context/PrizesContext';
+import { useWinners } from '@/context/WinnersContext';
+import { useLotterySettings } from '@/context/SettingsContext';
 import { Trophy } from 'lucide-react';
 import HoloCard, { HoloSeal } from './HoloCard';
 
@@ -14,8 +17,10 @@ interface PrizeCardProps {
 }
 
 export default function PrizeCard({ prize }: PrizeCardProps) {
-  const { state } = useAppContext();
-  const { isAuctionOpen, allocationsOpen, winners, currentUser, allUsers, prizeTiers } = state;
+  const { currentUser } = useAuth();
+  const { allUsers, prizeTiers } = usePrizes();
+  const { winners } = useWinners();
+  const { isAuctionOpen, allocationsOpen } = useLotterySettings();
   const canAllocate = isAuctionOpen && allocationsOpen;
   const myTicketsHere = currentUser?.allocatedTickets?.[prize.id] || 0;
   const prizeWinners = winners[prize.id] || [];

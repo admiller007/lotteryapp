@@ -25,7 +25,7 @@ import {
   type FirebasePrize,
   type FirebasePrizeTier
 } from '@/lib/firebaseService';
-import { useAppContext } from '@/context/AppContext';
+import { useAppDispatch } from '@/context/AppDispatchContext';
 import { toast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
@@ -56,7 +56,7 @@ export default function FirebasePrizeManager() {
     order: 0
   });
   
-  const { dispatch } = useAppContext();
+  const dispatch = useAppDispatch();
 
   const loadPrizes = async () => {
     setLoading(true);

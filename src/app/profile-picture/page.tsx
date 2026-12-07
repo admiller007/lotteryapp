@@ -1,7 +1,8 @@
 "use client";
 import React, { useState, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAppContext } from '@/context/AppContext';
+import { useAuth } from '@/context/AuthContext';
+import { useAppDispatch } from '@/context/AppDispatchContext';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -10,7 +11,8 @@ import { Camera, Upload, User, ArrowRight, RotateCcw } from 'lucide-react';
 import { uploadProfilePictureFromDataURL, uploadProfilePicture, updateUserProfilePicture } from '@/lib/firebaseService';
 
 export default function ProfilePicturePage() {
-  const { state, dispatch, isHydrated } = useAppContext();
+  const { currentUser, isHydrated } = useAuth();
+  const dispatch = useAppDispatch();
   const router = useRouter();
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -24,17 +26,17 @@ export default function ProfilePicturePage() {
 
   // Redirect if not logged in
   React.useEffect(() => {
-    if (isHydrated && state.currentUser === null) {
+    if (isHydrated && currentUser === null) {
       router.push('/login');
     }
-  }, [state.currentUser, isHydrated, router]);
+  }, [currentUser, isHydrated, router]);
 
   // Load existing profile picture when component mounts
   React.useEffect(() => {
-    if (state.currentUser?.profilePictureUrl) {
-      setSelectedImage(state.currentUser.profilePictureUrl);
+    if (currentUser?.profilePictureUrl) {
+      setSelectedImage(currentUser.profilePictureUrl);
     }
-  }, [state.currentUser]);
+  }, [currentUser]);
 
   const startCamera = useCallback(async () => {
     setCameraError(null);
@@ -144,7 +146,7 @@ export default function ProfilePicturePage() {
   }, []);
 
   const handleSave = async () => {
-    if (!selectedImage || !state.currentUser) return;
+    if (!selectedImage || !currentUser) return;
     
     setIsLoading(true);
     try {
@@ -153,23 +155,23 @@ export default function ProfilePicturePage() {
       // Upload profile picture to Firebase Storage
       if (selectedFile) {
         // File upload
-        profilePictureUrl = await uploadProfilePicture(state.currentUser.id, selectedFile);
+        profilePictureUrl = await uploadProfilePicture(currentUser.id, selectedFile);
       } else {
         // Camera capture (data URL)
         profilePictureUrl = await uploadProfilePictureFromDataURL(
-          state.currentUser.id, 
+          currentUser.id, 
           selectedImage
         );
       }
       
       // Update user document in Firestore
-      await updateUserProfilePicture(state.currentUser.id, profilePictureUrl);
+      await updateUserProfilePicture(currentUser.id, profilePictureUrl);
       
       // Update the user's profile picture in the app context
       dispatch({
         type: 'UPDATE_PROFILE_PICTURE',
         payload: {
-          userId: state.currentUser.id,
+          userId: currentUser.id,
           profilePictureUrl: profilePictureUrl
         }
       });
@@ -196,11 +198,11 @@ export default function ProfilePicturePage() {
     router.push('/');
   };
 
-  if (!state.currentUser) {
+  if (!currentUser) {
     return null; // Will redirect to login
   }
 
-  const isEditing = !!state.currentUser.profilePictureUrl;
+  const isEditing = !!currentUser.profilePictureUrl;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
@@ -212,8 +214,8 @@ export default function ProfilePicturePage() {
             </CardTitle>
             <CardDescription>
               {isEditing 
-                ? `Hi ${state.currentUser.firstName}! You can update your profile picture here.`
-                : `Welcome ${state.currentUser.firstName}! Let's add a profile picture to personalize your account.`
+                ? `Hi ${currentUser.firstName}! You can update your profile picture here.`
+                : `Welcome ${currentUser.firstName}! Let's add a profile picture to personalize your account.`
               }
             </CardDescription>
           </CardHeader>

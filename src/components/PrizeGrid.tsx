@@ -1,12 +1,15 @@
 "use client";
-import { useAppContext } from "@/context/AppContext";
+import { usePrizes } from "@/context/PrizesContext";
+import { useWinners } from "@/context/WinnersContext";
+import { useLotterySettings } from "@/context/SettingsContext";
 import PrizeCard from "./PrizeCard";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Info } from "lucide-react";
 
 export default function PrizeGrid() {
-  const { state } = useAppContext();
-  const { prizes, isAuctionOpen, winners, prizeTiers } = state;
+  const { prizes, prizeTiers } = usePrizes();
+  const { winners } = useWinners();
+  const { isAuctionOpen } = useLotterySettings();
 
   if (prizes.length === 0) {
     return (

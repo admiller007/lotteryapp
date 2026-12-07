@@ -1,7 +1,9 @@
 
 "use client";
 import { useState, useEffect, useRef } from 'react';
-import { useAppContext } from '@/context/AppContext';
+import { useAuth } from '@/context/AuthContext';
+import { useAppDispatch } from '@/context/AppDispatchContext';
+import { useAllocations } from '@/context/AllocationsContext';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/hooks/use-toast';
@@ -13,8 +15,9 @@ interface TicketAllocatorProps {
 }
 
 export default function TicketAllocator({ prizeId }: TicketAllocatorProps) {
-  const { state, dispatch, remainingTickets } = useAppContext();
-  const { currentUser } = state;
+  const { currentUser } = useAuth();
+  const dispatch = useAppDispatch();
+  const { remainingTickets } = useAllocations();
 
   // Ensure currentUser is available before proceeding
   const currentAllocation = currentUser ? currentUser.allocatedTickets[prizeId] || 0 : 0;

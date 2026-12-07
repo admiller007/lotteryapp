@@ -1,5 +1,8 @@
 "use client";
-import { useAppContext } from '@/context/AppContext';
+import { useAuth } from '@/context/AuthContext';
+import { usePrizes } from '@/context/PrizesContext';
+import { useWinners } from '@/context/WinnersContext';
+import { useLotterySettings } from '@/context/SettingsContext';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Trophy, Gift, Calendar, Clapperboard } from 'lucide-react';
@@ -30,8 +33,10 @@ const winnersSignature = (winners: Record<string, string[]>) =>
     .join(';');
 
 export default function WinnersPage() {
-  const { state, isAdmin } = useAppContext();
-  const { prizes, prizeTiers, winners, allUsers, isAuctionOpen, winnersSynced, drawStyle } = state;
+  const { isAdmin } = useAuth();
+  const { prizes, prizeTiers, allUsers } = usePrizes();
+  const { winners, winnersSynced } = useWinners();
+  const { isAuctionOpen, drawStyle } = useLotterySettings();
 
   const [queue, setQueue] = useState<QueuedWinner[]>([]);
   const [current, setCurrent] = useState<QueuedWinner | null>(null);

@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo } from 'react';
-import { useAppContext } from '@/context/AppContext';
+import { usePrizes } from '@/context/PrizesContext';
+import { useWinners } from '@/context/WinnersContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -42,8 +43,8 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 export default function AnalyticsDashboard({ firebaseUsers }: AnalyticsDashboardProps) {
-  const { state } = useAppContext();
-  const { prizes, prizeTiers, winners, allUsers } = state;
+  const { prizes, prizeTiers, allUsers } = usePrizes();
+  const { winners } = useWinners();
 
   // Ticket distribution by prize
   const ticketsByPrize = useMemo(() => {

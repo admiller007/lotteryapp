@@ -2,7 +2,8 @@
 "use client";
 import React, { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAppContext, useFirebaseLogin } from '@/context/AppContext';
+import { useFirebaseLogin } from '@/context/AppContext';
+import { useAuth } from '@/context/AuthContext';
 import LotteryHero from '@/components/LotteryHero';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader } from '@/components/ui/card';
@@ -13,7 +14,7 @@ import { LogIn, Eye, EyeOff } from 'lucide-react';
 import { PARTY_CHECKIN_FLAG_KEY, PARTY_CHECKIN_QUERY_KEY, PARTY_CHECKIN_QUERY_VALUE } from '@/lib/partyCheckIn';
 
 export default function LoginPage() {
-  const { state, isAdmin } = useAppContext();
+  const { currentUser, isAdmin, lastAction } = useAuth();
   const { loginWithFirebase } = useFirebaseLogin();
   const router = useRouter();
   const [firstName, setFirstName] = useState('');
@@ -48,30 +49,30 @@ export default function LoginPage() {
 
   // Handle login success/error
   React.useEffect(() => {
-    if (state.lastAction?.type === 'LOGIN_SUCCESS') {
+    if (lastAction?.type === 'LOGIN_SUCCESS') {
       setIsLoading(false);
 
       // Check user status - if inactive, redirect to inactive page (except for admin users)
-      if (state.currentUser?.status === 'inactive' && !isAdmin) {
+      if (currentUser?.status === 'inactive' && !isAdmin) {
         router.push('/inactive');
         return;
       }
 
       // Check if user has a profile picture, if not redirect to profile picture page
-      if (state.currentUser && !state.currentUser.profilePictureUrl) {
+      if (currentUser && !currentUser.profilePictureUrl) {
         router.push('/profile-picture');
       } else {
         router.push('/'); // Redirect to home page if user already has profile picture
       }
-    } else if (state.lastAction?.type === 'LOGIN_ERROR') {
+    } else if (lastAction?.type === 'LOGIN_ERROR') {
       setIsLoading(false);
       toast({
         title: "Login Failed",
-        description: state.lastAction.message || "Invalid credentials",
+        description: lastAction.message || "Invalid credentials",
         variant: "destructive",
       });
     }
-  }, [state.lastAction, state.currentUser, isAdmin, router]);
+  }, [lastAction, currentUser, isAdmin, router]);
 
   return (
     <div className="mx-auto grid max-w-6xl overflow-hidden rounded-3xl bg-card shadow-xl ring-1 ring-black/5 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">

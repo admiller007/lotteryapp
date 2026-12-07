@@ -8,7 +8,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Trophy, Shuffle, Target, Users, Gift, Zap, UserCheck, Lock, LockOpen, Cherry, FerrisWheel, Play } from 'lucide-react';
-import { useAppContext, buildDrawingPool, toDirectory } from '@/context/AppContext';
+import { buildDrawingPool, toDirectory } from '@/context/AppContext';
+import { useAuth } from '@/context/AuthContext';
+import { useAppDispatch } from '@/context/AppDispatchContext';
+import { usePrizes } from '@/context/PrizesContext';
+import { useWinners } from '@/context/WinnersContext';
+import { useLotterySettings } from '@/context/SettingsContext';
 import { toast } from '@/hooks/use-toast';
 import WinnerReveal, { type RevealPerson } from '@/components/WinnerReveal';
 import type { DrawStyle, Prize } from '@/lib/types';
@@ -25,8 +30,11 @@ interface ActiveDraw {
 }
 
 export default function WinnerDrawing() {
-  const { state, dispatch, isAdmin } = useAppContext();
-  const { prizes, prizeTiers, winners, isAuctionOpen, allocationsOpen, pendingConflict, drawsPaused, allUsers, drawStyle } = state;
+  const { isAdmin, lastAction } = useAuth();
+  const dispatch = useAppDispatch();
+  const { prizes, prizeTiers, allUsers } = usePrizes();
+  const { winners, pendingConflict, drawsPaused } = useWinners();
+  const { isAuctionOpen, allocationsOpen, drawStyle } = useLotterySettings();
   const [savingAllocationLock, setSavingAllocationLock] = useState(false);
   const [savingDrawStyle, setSavingDrawStyle] = useState(false);
   const [preview, setPreview] = useState<{ prizeName: string; prizeImage?: string; candidates: RevealPerson[]; winner: RevealPerson } | null>(null);
@@ -104,8 +112,8 @@ export default function WinnerDrawing() {
   const manualEligibleUsers = Array.from(new Set(manualPrizeEntrants.map((entry) => entry.userId)))
     .map((userId) => ({
       id: userId,
-      name: state.allUsers[userId]?.name || userId,
-      facility: state.allUsers[userId]?.facilityName
+      name: allUsers[userId]?.name || userId,
+      facility: allUsers[userId]?.facilityName
     }));
 
   const resolveConflict = (choice: 'keepExisting' | 'keepNew') => {
@@ -147,7 +155,7 @@ export default function WinnerDrawing() {
       baseline: [...(winners[prize.id] || [])],
       winnerId,
       candidates,
-      startAction: state.lastAction,
+      startAction: lastAction,
     });
   };
 
@@ -252,7 +260,7 @@ export default function WinnerDrawing() {
     const prize: Prize | undefined = prizes.find((p) => p.id === prizeId);
     if (!prize) return;
 
-    const replacedName = state.allUsers[winnerId]?.name || 'this winner';
+    const replacedName = allUsers[winnerId]?.name || 'this winner';
     if (!window.confirm(`Redraw ${prize.name}?\n\n${replacedName} will lose this prize and a new winner will be drawn.`)) {
       return;
     }
@@ -337,7 +345,7 @@ export default function WinnerDrawing() {
 
   const handleRandomlyAllocateTickets = async () => {
     // First try to load users from Firebase if local state is empty
-    if (Object.keys(state.allUsers).length === 0) {
+    if (Object.keys(allUsers).length === 0) {
       try {
         const { getUsers } = await import('@/lib/firebaseService');
         const firebaseUsers = await getUsers();
@@ -363,7 +371,7 @@ export default function WinnerDrawing() {
     }
 
     // Get all non-admin users
-    const nonAdminUsers = Object.entries(state.allUsers).filter(([userId, user]) => {
+    const nonAdminUsers = Object.entries(allUsers).filter(([userId, user]) => {
       // Exclude admin users (assuming admin users have 'ADMIN' in their ID or name)
       return !userId.includes('ADMIN') && !user.name?.includes('ADMIN');
     });
@@ -435,11 +443,11 @@ export default function WinnerDrawing() {
   // instead of spinning until it times out. The admin page toasts the error.
   useEffect(() => {
     if (!activeDraw || activeDrawWinnerId) return;
-    const action = state.lastAction;
+    const action = lastAction;
     if (action && action !== activeDraw.startAction && (action.type === 'ERROR' || action.type === 'NO_ENTRIES_ERROR')) {
       setActiveDraw(null);
     }
-  }, [state.lastAction, activeDraw, activeDrawWinnerId]);
+  }, [lastAction, activeDraw, activeDrawWinnerId]);
 
   useEffect(() => {
     if (pendingConflict) {
@@ -850,7 +858,7 @@ export default function WinnerDrawing() {
                       </div>
                       {prizeWinnerIds.map((winnerId) => (
                         <div key={winnerId} className="flex items-center justify-between gap-2 pl-5">
-                          <span className="text-sm">{state.allUsers[winnerId]?.name || 'Unknown'}</span>
+                          <span className="text-sm">{allUsers[winnerId]?.name || 'Unknown'}</span>
                           <Button
                             size="sm"
                             variant="outline"
