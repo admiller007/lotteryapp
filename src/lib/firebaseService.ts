@@ -22,6 +22,7 @@ import {
 import { db, storage } from './firebase';
 import type { Prize, PrizeTier } from './types';
 import { planWinnerSync, winnerDocId } from './winnerSync';
+import { normalizeParty, type PartyId } from './party';
 
 export interface FirebaseUser {
   id?: string;
@@ -52,6 +53,7 @@ export interface FirebasePrize {
   tierId?: string;
   numberOfWinners?: number;
   excludedFacilities?: string[];
+  party?: PartyId;
   createdAt?: Timestamp;
 }
 
@@ -289,7 +291,8 @@ export const convertFirebasePrizeToAppPrize = (firebasePrize: FirebasePrize): Pr
     totalTicketsInPrize: firebasePrize.totalTicketsInPrize || 0,
     tierId: firebasePrize.tierId,
     numberOfWinners: firebasePrize.numberOfWinners || 1,
-    excludedFacilities: firebasePrize.excludedFacilities || []
+    excludedFacilities: firebasePrize.excludedFacilities || [],
+    party: normalizeParty(firebasePrize.party)
   };
 };
 

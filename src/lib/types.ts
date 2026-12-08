@@ -1,4 +1,6 @@
 
+import type { PartyId } from './party';
+
 export interface PrizeTier {
   id: string;
   name: string;
@@ -17,6 +19,7 @@ export interface Prize {
   tierId?: string;
   numberOfWinners?: number;
   excludedFacilities?: string[];
+  party?: PartyId;
 }
 
 export interface AppUser {
@@ -84,10 +87,11 @@ export type AuctionAction =
   | { type: 'UPDATE_PRIZE'; payload: Omit<Prize, 'entries' | 'totalTicketsInPrize'> & { id: string } }
   | { type: 'DELETE_PRIZE'; payload: { prizeId: string } }
   | { type: 'ALLOCATE_TICKETS'; payload: { prizeId: string; userId: string; userName: string; count: number } }
-  | { type: 'DRAW_WINNERS' }
+  // party limits the draw to that party's prizes; omit it to draw every prize.
+  | { type: 'DRAW_WINNERS'; payload?: { party?: PartyId } }
   | { type: 'DRAW_SINGLE_WINNER'; payload: { prizeId: string } }
   | { type: 'ASSIGN_SPECIFIC_WINNER'; payload: { prizeId: string; userId: string } }
-  | { type: 'DRAW_TIER_WINNERS'; payload: { tierId: string } }
+  | { type: 'DRAW_TIER_WINNERS'; payload: { tierId: string; party?: PartyId } }
   | { type: 'RESET_AUCTION' }
   | { type: 'SET_ALLOCATIONS_OPEN'; payload: { open: boolean } }
   | { type: 'SET_DRAW_STYLE'; payload: { drawStyle: DrawStyle } }
