@@ -3,10 +3,16 @@ import { useAppContext } from "@/context/AppContext";
 import PrizeCard from "./PrizeCard";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Info } from "lucide-react";
+import { PARTY_LABELS, partyForFacility, prizeParty } from "@/lib/party";
 
 export default function PrizeGrid() {
-  const { state } = useAppContext();
-  const { prizes, isAuctionOpen, winners, prizeTiers } = state;
+  const { state, isAdmin } = useAppContext();
+  const { isAuctionOpen, winners, prizeTiers, currentUser } = state;
+
+  // Staff see only their own party's prizes (Waterloo or Corporate, from
+  // their facility). Admins see both so they can check the setup.
+  const userParty = partyForFacility(currentUser?.facilityName);
+  const prizes = isAdmin ? state.prizes : state.prizes.filter((prize) => prizeParty(prize) === userParty);
 
   if (prizes.length === 0) {
     return (
@@ -22,6 +28,11 @@ export default function PrizeGrid() {
 
   return (
     <div>
+      {isAdmin && (
+        <p className="mb-4 text-center text-sm text-muted-foreground">
+          Admin view: showing prizes for both parties. Staff see only the {PARTY_LABELS.waterloo} or {PARTY_LABELS.corporate} prizes, based on their facility.
+        </p>
+      )}
       {!isAuctionOpen && Object.keys(winners).length > 0 && (
         <Alert className="mb-6 bg-success/10 border-success text-success-foreground">
           <Info className="h-4 w-4 text-success" />
