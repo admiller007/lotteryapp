@@ -26,6 +26,7 @@ import {
   type FirebasePrizeTier
 } from '@/lib/firebaseService';
 import { useAppContext } from '@/context/AppContext';
+import { FacilityMultiSelect } from '@/components/SearchablePicker';
 import { toast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
@@ -46,7 +47,7 @@ export default function FirebasePrizeManager() {
     tierId: 'no-tier',
     numberOfWinners: 1
   });
-  const [excludedFacilitiesInput, setExcludedFacilitiesInput] = useState('');
+  const [excludedFacilities, setExcludedFacilities] = useState<string[]>([]);
   const [prizeImageFile, setPrizeImageFile] = useState<File | null>(null);
   const [prizeImagePreview, setPrizeImagePreview] = useState('');
   const [tierFormData, setTierFormData] = useState({
@@ -56,7 +57,11 @@ export default function FirebasePrizeManager() {
     order: 0
   });
   
-  const { dispatch } = useAppContext();
+  const { state, dispatch } = useAppContext();
+  // Every facility a user belongs to, for the excluded-facilities picker.
+  const knownFacilities = Object.values(state.allUsers)
+    .map((user) => user.facilityName || '')
+    .filter(Boolean);
 
   const loadPrizes = async () => {
     setLoading(true);
@@ -130,8 +135,7 @@ export default function FirebasePrizeManager() {
 
     try {
       let imageUrlToSave = prizeFormData.imageUrl;
-      const normalizedExcludedFacilities = excludedFacilitiesInput
-        .split(',')
+      const normalizedExcludedFacilities = excludedFacilities
         .map(facility => facility.trim())
         .filter(Boolean);
 
@@ -187,7 +191,7 @@ export default function FirebasePrizeManager() {
       setPrizeFormData({ name: '', description: '', imageUrl: '', tierId: 'no-tier', numberOfWinners: 1 });
       setPrizeImageFile(null);
       setPrizeImagePreview('');
-      setExcludedFacilitiesInput('');
+      setExcludedFacilities([]);
 
     } catch (error: any) {
       console.error('Error saving prize:', error);
@@ -300,7 +304,7 @@ export default function FirebasePrizeManager() {
       tierId: prize.tierId || 'no-tier',
       numberOfWinners: prize.numberOfWinners || 1
     });
-    setExcludedFacilitiesInput((prize.excludedFacilities || []).join(', '));
+    setExcludedFacilities(prize.excludedFacilities || []);
     setPrizeImageFile(null);
     setPrizeImagePreview(prize.imageUrl || '');
     setIsPrizeDialogOpen(true);
@@ -311,7 +315,7 @@ export default function FirebasePrizeManager() {
     setPrizeFormData({ name: '', description: '', imageUrl: '', tierId: 'no-tier', numberOfWinners: 1 });
     setPrizeImageFile(null);
     setPrizeImagePreview('');
-    setExcludedFacilitiesInput('');
+    setExcludedFacilities([]);
     setIsPrizeDialogOpen(true);
   };
 
@@ -415,14 +419,15 @@ export default function FirebasePrizeManager() {
 
                       <div className="space-y-2">
                         <Label htmlFor="excludedFacilities">Excluded Facilities</Label>
-                        <Input
+                        <FacilityMultiSelect
                           id="excludedFacilities"
-                          value={excludedFacilitiesInput}
-                          onChange={(e) => setExcludedFacilitiesInput(e.target.value)}
-                          placeholder="e.g. Downtown Warehouse, Remote Office"
+                          facilities={knownFacilities}
+                          value={excludedFacilities}
+                          onChange={setExcludedFacilities}
+                          placeholder="No facilities excluded"
                         />
                         <p className="text-xs text-muted-foreground">
-                          People from these facilities will be skipped when drawing winners for this prize. Separate multiple facilities with commas.
+                          People from these facilities will be skipped when drawing winners for this prize. Search the list, or type a name to add one that isn't there.
                         </p>
                       </div>
 

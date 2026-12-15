@@ -242,6 +242,28 @@ describe('admin user management', () => {
     assert.match((await res.json()).error, /Row 1: PIN/);
   });
 
+  test('editing a name or facility updates the login; non-admins cannot', async () => {
+    const token = await adminToken();
+    await seedLegacyUser('u1', { firstName: 'Jon', lastName: 'Smiht', facilityName: 'HQ', pin: '1' });
+    const regular = (await loginToken('Jon', 'Smiht', 'HQ', '1')).token;
+    const edit = (body: unknown, auth: string) =>
+      resetPin(post('/api/admin/users/u1', body, auth, 'PATCH'), { params: Promise.resolve({ id: 'u1' }) });
+
+    assert.equal((await edit({ lastName: 'Smith' }, regular)).status, 403);
+    assert.equal((await edit({ lastName: '   ' }, token)).status, 400);
+    assert.equal((await edit({}, token)).status, 400);
+
+    const res = await edit({ lastName: ' Smith ', facilityName: 'West Wing' }, token);
+    assert.equal(res.status, 200);
+    const doc = (await db.collection('users').doc('u1').get()).data()!;
+    assert.equal(doc.firstName, 'Jon');
+    assert.equal(doc.lastName, 'Smith');
+    assert.equal(doc.facilityName, 'West Wing');
+    assert.equal(doc.tickets, 10);
+    assert.equal((await doLogin('Jon', 'Smith', 'West Wing', '1')).status, 200);
+    assert.notEqual((await doLogin('Jon', 'Smiht', 'HQ', '1')).status, 200);
+  });
+
   test('deleting a user removes their PIN, entries and wins', async () => {
     const token = await adminToken();
     await seedLegacyUser('u1', { firstName: 'Del', lastName: 'Me', facilityName: 'HQ', pin: '1' });
