@@ -13,6 +13,9 @@ import { toast } from '@/hooks/use-toast';
 import { SearchableSelect } from '@/components/SearchablePicker';
 import WinnerReveal, { type RevealPerson } from '@/components/WinnerReveal';
 import type { DrawStyle, Prize } from '@/lib/types';
+import { PARTY_IDS, PARTY_LABELS, normalizeParty, partyForFacility, prizeParty, type PartyId } from '@/lib/party';
+
+const DRAW_PARTY_KEY = 'lottery:drawParty';
 
 interface ActiveDraw {
   prizeId: string;
@@ -27,7 +30,20 @@ interface ActiveDraw {
 
 export default function WinnerDrawing() {
   const { state, dispatch, isAdmin } = useAppContext();
-  const { prizes, prizeTiers, winners, isAuctionOpen, allocationsOpen, pendingConflict, drawsPaused, allUsers, drawStyle } = state;
+  const { prizeTiers, winners, isAuctionOpen, allocationsOpen, pendingConflict, drawsPaused, allUsers, drawStyle } = state;
+  const allPrizes = state.prizes;
+  // Which party is drawing tonight. Everything on this screen (lists, counts,
+  // "draw all", tier draws) only covers that party's prizes.
+  const [drawParty, setDrawParty] = useState<PartyId>('waterloo');
+  useEffect(() => {
+    const saved = window.localStorage.getItem(DRAW_PARTY_KEY);
+    if (saved) setDrawParty(normalizeParty(saved));
+  }, []);
+  const handleDrawPartyChange = (next: PartyId) => {
+    setDrawParty(next);
+    window.localStorage.setItem(DRAW_PARTY_KEY, next);
+  };
+  const prizes = allPrizes.filter((prize) => prizeParty(prize) === drawParty);
   const [savingAllocationLock, setSavingAllocationLock] = useState(false);
   const [savingDrawStyle, setSavingDrawStyle] = useState(false);
   const [preview, setPreview] = useState<{ prizeName: string; prizeImage?: string; candidates: RevealPerson[]; winner: RevealPerson } | null>(null);
@@ -98,8 +114,8 @@ export default function WinnerDrawing() {
   const [isDrawAllDialogOpen, setIsDrawAllDialogOpen] = useState(false);
   const [activeDraw, setActiveDraw] = useState<ActiveDraw | null>(null);
   const conflictUser = pendingConflict ? allUsers[pendingConflict.userId] : null;
-  const existingConflictPrize = pendingConflict ? prizes.find(p => p.id === pendingConflict.existingPrizeId) : null;
-  const newConflictPrize = pendingConflict ? prizes.find(p => p.id === pendingConflict.newPrizeId) : null;
+  const existingConflictPrize = pendingConflict ? allPrizes.find(p => p.id === pendingConflict.existingPrizeId) : null;
+  const newConflictPrize = pendingConflict ? allPrizes.find(p => p.id === pendingConflict.newPrizeId) : null;
   const manualPrize = prizes.find((p) => p.id === manualPrizeId);
   const manualPrizeEntrants = manualPrize ? manualPrize.entries.filter((entry) => entry.numTickets > 0) : [];
   const manualEligibleUsers = Array.from(new Set(manualPrizeEntrants.map((entry) => entry.userId)))
@@ -153,7 +169,7 @@ export default function WinnerDrawing() {
     });
   };
 
-  const activeDrawPrize = activeDraw ? prizes.find((p) => p.id === activeDraw.prizeId) : undefined;
+  const activeDrawPrize = activeDraw ? allPrizes.find((p) => p.id === activeDraw.prizeId) : undefined;
   const activeDrawTier = activeDrawPrize ? prizeTiers.find((t) => t.id === activeDrawPrize.tierId) : undefined;
   const activeDrawWinnerId = activeDraw
     ? activeDraw.winnerId ?? (winners[activeDraw.prizeId] || []).find((id) => !activeDraw.baseline.includes(id))
@@ -169,7 +185,7 @@ export default function WinnerDrawing() {
       });
       return;
     }
-    dispatch({ type: 'DRAW_WINNERS' });
+    dispatch({ type: 'DRAW_WINNERS', payload: { party: drawParty } });
     setIsDrawAllDialogOpen(false);
     toast({
       title: "Drawing Winners",
@@ -198,7 +214,7 @@ export default function WinnerDrawing() {
 
     dispatch({ 
       type: 'DRAW_TIER_WINNERS', 
-      payload: { tierId: selectedTier } 
+      payload: { tierId: selectedTier, party: drawParty } 
     });
     
     const tier = prizeTiers.find(t => t.id === selectedTier);
@@ -379,7 +395,7 @@ export default function WinnerDrawing() {
       return;
     }
 
-    if (prizes.length === 0) {
+    if (allPrizes.length === 0) {
       toast({
         title: "No Prizes Found", 
         description: "No prizes available for ticket allocation.",
@@ -393,9 +409,12 @@ export default function WinnerDrawing() {
       const totalTickets = user.tickets || 10; // Default to 10 if not specified
       let remainingTickets = totalTickets;
       
+      // Users can only enter their own party's prizes.
+      const userParty = partyForFacility(user.facilityName);
+      const partyPrizes = allPrizes.filter((prize) => prizeParty(prize) === userParty);
       // Randomly select how many prizes this user will enter
-      const maxPrizes = Math.min(prizes.length, Math.ceil(Math.random() * 3) + 1); // 1-4 prizes max
-      const selectedPrizes = prizes
+      const maxPrizes = Math.min(partyPrizes.length, Math.ceil(Math.random() * 3) + 1); // 1-4 prizes max
+      const selectedPrizes = [...partyPrizes]
         .sort(() => Math.random() - 0.5) // Shuffle
         .slice(0, maxPrizes);
 
@@ -447,8 +466,8 @@ export default function WinnerDrawing() {
     if (pendingConflict) {
       setActiveDraw(null);
       const conflictUser = allUsers[pendingConflict.userId];
-      const existingPrize = prizes.find(p => p.id === pendingConflict.existingPrizeId);
-      const newPrize = prizes.find(p => p.id === pendingConflict.newPrizeId);
+      const existingPrize = allPrizes.find(p => p.id === pendingConflict.existingPrizeId);
+      const newPrize = allPrizes.find(p => p.id === pendingConflict.newPrizeId);
 
       toast({
         title: "Winner Choice Needed",
@@ -512,6 +531,35 @@ export default function WinnerDrawing() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
+          {/* Which party is drawing */}
+          <div className="space-y-3">
+            <h3 className="text-lg font-semibold">Which party is drawing?</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Party">
+              {PARTY_IDS.map((party) => {
+                const selected = drawParty === party;
+                const count = allPrizes.filter((prize) => prizeParty(prize) === party).length;
+                return (
+                  <button
+                    key={party}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => handleDrawPartyChange(party)}
+                    className={`rounded-lg border p-4 text-left transition ${
+                      selected ? 'border-primary bg-primary/10 ring-2 ring-primary' : 'hover:bg-muted'
+                    }`}
+                  >
+                    <span className="block font-semibold">{PARTY_LABELS[party]}</span>
+                    <span className="block text-sm text-muted-foreground">{count} {count === 1 ? 'prize' : 'prizes'}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Only {PARTY_LABELS[drawParty]} prizes are listed and drawn below, including &quot;Draw all&quot;.
+            </p>
+          </div>
+
           {/* Draw animation */}
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">

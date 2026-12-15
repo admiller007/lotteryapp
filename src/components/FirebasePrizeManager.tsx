@@ -28,6 +28,7 @@ import {
 import { useAppContext } from '@/context/AppContext';
 import { FacilityMultiSelect } from '@/components/SearchablePicker';
 import { toast } from '@/hooks/use-toast';
+import { DEFAULT_PARTY, PARTY_IDS, PARTY_LABELS, normalizeParty, prizeParty, type PartyId } from '@/lib/party';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
 export default function FirebasePrizeManager() {
@@ -45,7 +46,8 @@ export default function FirebasePrizeManager() {
     description: '',
     imageUrl: '',
     tierId: 'no-tier',
-    numberOfWinners: 1
+    numberOfWinners: 1,
+    party: DEFAULT_PARTY as PartyId
   });
   const [excludedFacilities, setExcludedFacilities] = useState<string[]>([]);
   const [prizeImageFile, setPrizeImageFile] = useState<File | null>(null);
@@ -161,7 +163,8 @@ export default function FirebasePrizeManager() {
           imageUrl: imageUrlToSave,
           tierId: prizeFormData.tierId === 'no-tier' ? undefined : prizeFormData.tierId || undefined,
           numberOfWinners: prizeFormData.numberOfWinners || 1,
-          excludedFacilities: normalizedExcludedFacilities
+          excludedFacilities: normalizedExcludedFacilities,
+          party: prizeFormData.party
         });
         toast({
           title: "Success",
@@ -177,7 +180,8 @@ export default function FirebasePrizeManager() {
           totalTicketsInPrize: 0,
           tierId: prizeFormData.tierId === 'no-tier' ? undefined : prizeFormData.tierId || undefined,
           numberOfWinners: prizeFormData.numberOfWinners || 1,
-          excludedFacilities: normalizedExcludedFacilities
+          excludedFacilities: normalizedExcludedFacilities,
+          party: prizeFormData.party
         });
         toast({
           title: "Success",
@@ -188,7 +192,7 @@ export default function FirebasePrizeManager() {
       await loadPrizes();
       setIsPrizeDialogOpen(false);
       setEditingPrize(null);
-      setPrizeFormData({ name: '', description: '', imageUrl: '', tierId: 'no-tier', numberOfWinners: 1 });
+      setPrizeFormData({ name: '', description: '', imageUrl: '', tierId: 'no-tier', numberOfWinners: 1, party: DEFAULT_PARTY });
       setPrizeImageFile(null);
       setPrizeImagePreview('');
       setExcludedFacilities([]);
@@ -302,7 +306,8 @@ export default function FirebasePrizeManager() {
       description: prize.description,
       imageUrl: prize.imageUrl,
       tierId: prize.tierId || 'no-tier',
-      numberOfWinners: prize.numberOfWinners || 1
+      numberOfWinners: prize.numberOfWinners || 1,
+      party: prizeParty(prize)
     });
     setExcludedFacilities(prize.excludedFacilities || []);
     setPrizeImageFile(null);
@@ -312,7 +317,7 @@ export default function FirebasePrizeManager() {
 
   const openAddPrizeDialog = () => {
     setEditingPrize(null);
-    setPrizeFormData({ name: '', description: '', imageUrl: '', tierId: 'no-tier', numberOfWinners: 1 });
+    setPrizeFormData({ name: '', description: '', imageUrl: '', tierId: 'no-tier', numberOfWinners: 1, party: DEFAULT_PARTY });
     setPrizeImageFile(null);
     setPrizeImagePreview('');
     setExcludedFacilities([]);
@@ -415,6 +420,26 @@ export default function FirebasePrizeManager() {
                           onChange={(e) => setPrizeFormData(prev => ({ ...prev, numberOfWinners: Math.max(1, Number(e.target.value) || 1) }))}
                         />
                         <p className="text-xs text-muted-foreground">Set how many unique winners this prize should have.</p>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="prizeParty">Party</Label>
+                        <Select
+                          value={prizeFormData.party}
+                          onValueChange={(value) => setPrizeFormData(prev => ({ ...prev, party: normalizeParty(value) }))}
+                        >
+                          <SelectTrigger id="prizeParty">
+                            <SelectValue placeholder="Select a party" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {PARTY_IDS.map((party) => (
+                              <SelectItem key={party} value={party}>{PARTY_LABELS[party]}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <p className="text-xs text-muted-foreground">
+                          Only staff going to this party will see this prize. Waterloo staff go to the Waterloo Party; every other facility goes to the Corporate Party.
+                        </p>
                       </div>
 
                       <div className="space-y-2">
@@ -557,7 +582,10 @@ export default function FirebasePrizeManager() {
                               </div>
                             )}
                           </div>
-                          <p className="text-xs text-muted-foreground mb-1">Drawings: {prize.numberOfWinners || 1}</p>
+                          <p className="text-xs text-muted-foreground mb-1">
+                            <span className="font-medium text-foreground">{PARTY_LABELS[prizeParty(prize)]}</span>
+                            {' · '}Drawings: {prize.numberOfWinners || 1}
+                          </p>
                           <p className="text-sm text-muted-foreground mb-3 line-clamp-2">
                             {prize.description}
                           </p>

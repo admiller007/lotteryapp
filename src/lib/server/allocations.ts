@@ -1,6 +1,7 @@
 import type { DocumentReference, Firestore } from 'firebase-admin/firestore';
 import { HttpError } from './httpError';
 import { USERS } from './users';
+import { partyForFacility, prizeParty } from '../party';
 
 const LOTTERY_ID = 'default';
 export const MAX_TICKETS = 1_000_000;
@@ -57,6 +58,11 @@ export async function setAllocation(
     });
     const usedElsewhere = [...otherPrizes.values()].reduce((sum, n) => sum + n, 0);
     const userData = userSnap.data()!;
+    // Each prize belongs to one party; staff can only enter their own party's
+    // prizes. Taking tickets off (0) is always allowed.
+    if (tickets > 0 && prizeParty(prizeSnap.data()!) !== partyForFacility(userData.facilityName)) {
+      throw new HttpError(403, "This prize is for the other party, so you can't put tickets on it.");
+    }
     const ticketLimit = Number(userData.tickets) || 0;
     if (usedElsewhere + tickets > ticketLimit) {
       throw new HttpError(

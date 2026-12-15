@@ -6,6 +6,7 @@ import type { Prize, AppUser, AuctionContextState, AuctionAction, PrizeTier, Dir
 import type { FirebasePrize, FirebaseUser } from '@/lib/firebaseService';
 import { toast } from '@/hooks/use-toast';
 import { PARTY_CHECKIN_FLAG_KEY } from '@/lib/partyCheckIn';
+import { prizeParty } from '@/lib/party';
 
 // Older versions saved the whole app state, including every user's PIN, here.
 const LEGACY_STORAGE_KEY = 'lotteryAppState';
@@ -303,7 +304,9 @@ const auctionReducer = (state: AuctionContextState, action: AuctionAction): Auct
       }
 
       const updatedWinners: Record<string, string[]> = { ...state.winners };
-      const shuffledPrizes = [...state.prizes].sort(() => Math.random() - 0.5);
+      const drawParty = action.payload?.party;
+      const partyPrizes = drawParty ? state.prizes.filter(prize => prizeParty(prize) === drawParty) : state.prizes;
+      const shuffledPrizes = [...partyPrizes].sort(() => Math.random() - 0.5);
       const assignedWinners = new Set<string>(Object.values(updatedWinners).flat());
       let conflict: { id: string; userId: string; userName?: string; existingPrizeId: string; newPrizeId: string } | null = null;
 
@@ -686,8 +689,10 @@ const auctionReducer = (state: AuctionContextState, action: AuctionAction): Auct
         };
       }
       
-      const { tierId } = action.payload;
-      const tierPrizes = state.prizes.filter(prize => prize.tierId === tierId);
+      const { tierId, party } = action.payload;
+      const tierPrizes = state.prizes.filter(
+        prize => prize.tierId === tierId && (!party || prizeParty(prize) === party)
+      );
       
       if (tierPrizes.length === 0) {
         return {

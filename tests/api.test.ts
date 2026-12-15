@@ -200,6 +200,29 @@ describe('allocations', () => {
     assert.equal((await call({ prizeId: 'p1', tickets: 1 }, token)).status, 409);
   });
 
+  test('staff can only enter their own party\'s prizes', async () => {
+    await seedLottery();
+    await seedLegacyUser('walt', { firstName: 'Walt', lastName: 'W', facilityName: 'Accolade Waterloo', pin: '3', tickets: 10 });
+    await db.collection('prizes').doc('pw').set({ name: 'Waterloo TV', party: 'waterloo', entries: [], totalTicketsInPrize: 0 });
+    await db.collection('prizes').doc('pc').set({ name: 'Corporate TV', party: 'corporate', entries: [], totalTicketsInPrize: 0 });
+
+    const walt = await loginToken('Walt', 'W', 'Accolade Waterloo', '3');
+    assert.equal((await call({ prizeId: 'pw', tickets: 2 }, walt.token)).status, 200);
+    assert.equal((await call({ prizeId: 'pc', tickets: 2 }, walt.token)).status, 403);
+    // Prizes saved before parties existed count as corporate.
+    assert.equal((await call({ prizeId: 'p1', tickets: 2 }, walt.token)).status, 403);
+
+    const alice = await loginToken('Alice', 'A', 'HQ', '1');
+    assert.equal((await call({ prizeId: 'pc', tickets: 2 }, alice.token)).status, 200);
+    assert.equal((await call({ prizeId: 'p1', tickets: 2 }, alice.token)).status, 200);
+    assert.equal((await call({ prizeId: 'pw', tickets: 2 }, alice.token)).status, 403);
+    // Admins can't put someone on the other party's prize either.
+    const admin = await loginToken('Ada', 'Admin', 'HQ', '5');
+    assert.equal((await call({ prizeId: 'pw', tickets: 1, userId: 'alice' }, admin.token)).status, 403);
+    // Taking tickets off is always allowed.
+    assert.equal((await call({ prizeId: 'pc', tickets: 0 }, walt.token)).status, 200);
+  });
+
   test('concurrent allocations to one prize all land', async () => {
     await db.collection('prizes').doc('p1').set({ name: 'TV', entries: [], totalTicketsInPrize: 0 });
     const people = Array.from({ length: 8 }, (_, i) => ({ id: `u${i}`, firstName: `User${i}`, lastName: 'C', facilityName: 'HQ', pin: `${i}` }));
