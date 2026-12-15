@@ -15,7 +15,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { toast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getUsers, type FirebaseUser, addPrize, getPrizes, updatePrize, deletePrize, convertFirebasePrizeToAppPrize, type FirebasePrize, adminUploadUserProfilePicture, adminRemoveUserProfilePicture, debugWinnersAndUsers, updateUser, getWinnersForExport } from '@/lib/firebaseService';
-import { createUsersApi, deleteUserApi, resetUserPinApi } from '@/lib/apiClient';
+import { createUsersApi, deleteUserApi, resetUserPinApi, updateUserProfileApi } from '@/lib/apiClient';
 import FirebasePrizeManager from '@/components/FirebasePrizeManager';
 import WinnerDrawing from '@/components/WinnerDrawing';
 import AnalyticsDashboard from '@/components/AnalyticsDashboard';
@@ -81,6 +81,9 @@ export default function AdminPage() {
   const [pinResetUser, setPinResetUser] = useState<FirebaseUser | null>(null);
   const [newPin, setNewPin] = useState('');
   const [resettingPin, setResettingPin] = useState(false);
+  const [editingUser, setEditingUser] = useState<FirebaseUser | null>(null);
+  const [editUserForm, setEditUserForm] = useState({ firstName: '', lastName: '', facilityName: '' });
+  const [savingUserDetails, setSavingUserDetails] = useState(false);
 
   const isAdminAccount = (user: FirebaseUser) => user.role === 'admin';
 
@@ -451,6 +454,50 @@ export default function AdminPage() {
       toast({ title: 'PIN Reset Failed', description: err.message || 'Unable to reset PIN', variant: 'destructive' });
     } finally {
       setResettingPin(false);
+    }
+  };
+
+  const openEditUser = (user: FirebaseUser) => {
+    setEditingUser(user);
+    setEditUserForm({
+      firstName: user.firstName || '',
+      lastName: user.lastName || '',
+      facilityName: user.facilityName || '',
+    });
+  };
+
+  const closeEditUser = () => setEditingUser(null);
+
+  const handleSaveUserDetails = async () => {
+    if (!editingUser?.id) return;
+    const next = {
+      firstName: editUserForm.firstName.trim(),
+      lastName: editUserForm.lastName.trim(),
+      facilityName: editUserForm.facilityName.trim(),
+    };
+    if (!next.firstName || !next.lastName || !next.facilityName) {
+      toast({ title: 'Missing fields', description: 'First name, last name and facility are all required.', variant: 'destructive' });
+      return;
+    }
+    // Send only what changed.
+    const changes = (Object.keys(next) as Array<keyof typeof next>)
+      .filter((field) => next[field] !== (editingUser[field] || ''))
+      .reduce<Partial<typeof next>>((acc, field) => ({ ...acc, [field]: next[field] }), {});
+    if (Object.keys(changes).length === 0) {
+      closeEditUser();
+      return;
+    }
+    setSavingUserDetails(true);
+    try {
+      await updateUserProfileApi(editingUser.id, changes);
+      await loadFirebaseUsers();
+      toast({ title: 'User Updated', description: `Saved changes for ${next.firstName} ${next.lastName}. They log in with these details from now on.` });
+      closeEditUser();
+    } catch (err: any) {
+      console.error('Failed to update user details:', err);
+      toast({ title: 'Update Failed', description: err.message || 'Unable to update user', variant: 'destructive' });
+    } finally {
+      setSavingUserDetails(false);
     }
   };
 
@@ -845,6 +892,9 @@ export default function AdminPage() {
       (u.facilityName || '').toLowerCase().includes(q)
     );
   });
+
+  const knownFacilities = Array.from(new Set(firebaseUsers.map((u) => (u.facilityName || '').trim()).filter(Boolean)))
+    .sort((a, b) => a.localeCompare(b));
 
   // Stats for overview
   const totalPrizes = state.prizes.length;
@@ -1255,6 +1305,16 @@ export default function AdminPage() {
                             <Button
                               size="sm"
                               variant="outline"
+                              onClick={() => openEditUser(user)}
+                              disabled={!user.id}
+                              aria-label={`Edit ${user.firstName} ${user.lastName}`}
+                              title="Edit name or facility"
+                            >
+                              <Edit3 className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
                               onClick={() => openProfilePhotoDialog(user)}
                               disabled={!user.id}
                             >
@@ -1334,6 +1394,43 @@ export default function AdminPage() {
                 <DialogFooter>
                   <Button type="button" variant="outline" onClick={closePinReset} disabled={resettingPin}>Cancel</Button>
                   <Button type="submit" disabled={!newPin.trim() || resettingPin}>{resettingPin ? 'Saving...' : 'Reset PIN'}</Button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
+
+          <Dialog open={!!editingUser} onOpenChange={(open) => { if (!open) closeEditUser(); }}>
+            <DialogContent className="max-w-md">
+              <DialogHeader>
+                <DialogTitle>Edit User</DialogTitle>
+              </DialogHeader>
+              <form
+                onSubmit={(e) => { e.preventDefault(); handleSaveUserDetails(); }}
+                className="space-y-3"
+              >
+                <p className="text-sm text-muted-foreground">
+                  Fix a misspelled name or facility. The user logs in with the new details; their PIN, tickets and entries stay the same.
+                </p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1">
+                    <Label htmlFor="edit-first-name">First Name</Label>
+                    <Input id="edit-first-name" value={editUserForm.firstName} onChange={(e) => setEditUserForm((f) => ({ ...f, firstName: e.target.value }))} required />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="edit-last-name">Last Name</Label>
+                    <Input id="edit-last-name" value={editUserForm.lastName} onChange={(e) => setEditUserForm((f) => ({ ...f, lastName: e.target.value }))} required />
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="edit-facility">Facility</Label>
+                  <Input id="edit-facility" list="known-facilities" value={editUserForm.facilityName} onChange={(e) => setEditUserForm((f) => ({ ...f, facilityName: e.target.value }))} required />
+                  <datalist id="known-facilities">
+                    {knownFacilities.map((facility) => <option key={facility} value={facility} />)}
+                  </datalist>
+                </div>
+                <DialogFooter>
+                  <Button type="button" variant="outline" onClick={closeEditUser} disabled={savingUserDetails}>Cancel</Button>
+                  <Button type="submit" disabled={savingUserDetails}>{savingUserDetails ? 'Saving...' : 'Save Changes'}</Button>
                 </DialogFooter>
               </form>
             </DialogContent>

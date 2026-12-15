@@ -54,3 +54,13 @@ export const resetUserPinApi = (userId: string, pin: string) =>
 
 export const deleteUserApi = (userId: string) =>
   request<{ ok: true }>(`/api/admin/users/${encodeURIComponent(userId)}`, 'DELETE');
+
+export interface UserProfileInput {
+  firstName?: string;
+  lastName?: string;
+  facilityName?: string;
+}
+
+// Fixes a user's name or facility. The server keeps their login in step.
+export const updateUserProfileApi = (userId: string, profile: UserProfileInput) =>
+  request<{ ok: true }>(`/api/admin/users/${encodeURIComponent(userId)}`, 'PATCH', profile);

@@ -10,6 +10,7 @@ import { Switch } from '@/components/ui/switch';
 import { Trophy, Shuffle, Target, Users, Gift, Zap, UserCheck, Lock, LockOpen, Cherry, FerrisWheel, Play } from 'lucide-react';
 import { useAppContext, buildDrawingPool, toDirectory } from '@/context/AppContext';
 import { toast } from '@/hooks/use-toast';
+import { SearchableSelect } from '@/components/SearchablePicker';
 import WinnerReveal, { type RevealPerson } from '@/components/WinnerReveal';
 import type { DrawStyle, Prize } from '@/lib/types';
 
@@ -106,7 +107,8 @@ export default function WinnerDrawing() {
       id: userId,
       name: state.allUsers[userId]?.name || userId,
       facility: state.allUsers[userId]?.facilityName
-    }));
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 
   const resolveConflict = (choice: 'keepExisting' | 'keepNew') => {
     if (!pendingConflict) return;
@@ -785,32 +787,22 @@ export default function WinnerDrawing() {
                     })}
                   </SelectContent>
                 </Select>
-                <Select
+                <SearchableSelect
+                  className="flex-1"
                   value={manualWinnerId}
                   onValueChange={setManualWinnerId}
                   disabled={!manualPrizeId || manualEligibleUsers.length === 0}
-                >
-                  <SelectTrigger className="flex-1">
-                    <SelectValue placeholder={manualPrizeId ? "Select an eligible user" : "Choose a prize first"} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {manualEligibleUsers.map((user) => (
-                      <SelectItem key={user.id} value={user.id}>
-                        <div className="flex flex-col">
-                          <span>{user.name}</span>
-                          {user.facility && (
-                            <span className="text-xs text-muted-foreground">{user.facility}</span>
-                          )}
-                        </div>
-                      </SelectItem>
-                    ))}
-                    {manualPrizeId && manualEligibleUsers.length === 0 && (
-                      <SelectItem value="__none" disabled>
-                        No users with entries for this prize
-                      </SelectItem>
-                    )}
-                  </SelectContent>
-                </Select>
+                  placeholder={
+                    !manualPrizeId
+                      ? "Choose a prize first"
+                      : manualEligibleUsers.length === 0
+                        ? "No users with entries for this prize"
+                        : "Select an eligible user"
+                  }
+                  searchPlaceholder="Search name or facility..."
+                  emptyText="No matching users."
+                  options={manualEligibleUsers.map((user) => ({ value: user.id, label: user.name, detail: user.facility }))}
+                />
               </div>
               <Button 
                 onClick={handleAssignSpecificWinner}

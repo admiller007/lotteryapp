@@ -4,6 +4,7 @@ import { getAdminAuth, getAdminDb } from '@/lib/server/firebaseAdmin';
 import { errorResponse, HttpError, readJson, requireAdmin } from '@/lib/server/requestAuth';
 import { hashPin, isValidPin } from '@/lib/server/pin';
 import { USER_SECRETS, USERS } from '@/lib/server/users';
+import { buildLoginKey } from '@/lib/loginKey';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -17,25 +18,59 @@ async function existingUserRef(params: Params['params']) {
   return ref;
 }
 
-/** Sets a new PIN for a user and clears any lockout. Body: { pin }. */
+const PROFILE_FIELDS = { firstName: 'First name', lastName: 'Last name', facilityName: 'Facility' } as const;
+type ProfileField = keyof typeof PROFILE_FIELDS;
+
+/**
+ * Updates a user. Body may carry:
+ *   { pin }                                  sets a new PIN and clears any lockout
+ *   { firstName?, lastName?, facilityName? } fixes their name or facility; the
+ *                                            login key follows, so they log in
+ *                                            with the new spelling
+ */
 export async function PATCH(request: Request, { params }: Params) {
   try {
     await requireAdmin(request);
     const body = await readJson(request);
-    if (!isValidPin(body.pin)) throw new HttpError(400, 'Please enter a PIN.');
-    const userRef = await existingUserRef(params);
+    const hasPin = body.pin !== undefined;
+    const profileFields = (Object.keys(PROFILE_FIELDS) as ProfileField[]).filter((f) => body[f] !== undefined);
+    if (!hasPin && profileFields.length === 0) throw new HttpError(400, 'Nothing to update.');
+    if (hasPin && !isValidPin(body.pin)) throw new HttpError(400, 'Please enter a PIN.');
 
-    const pinHash = await hashPin(body.pin);
+    const profile: Partial<Record<ProfileField, string>> = {};
+    for (const field of profileFields) {
+      const value = body[field];
+      if (typeof value !== 'string' || !value.trim() || value.length > 100) {
+        throw new HttpError(400, `${PROFILE_FIELDS[field]} is required.`);
+      }
+      profile[field] = value.trim();
+    }
+
+    const userRef = await existingUserRef(params);
     const db = getAdminDb();
     const batch = db.batch();
-    batch.set(db.collection(USER_SECRETS).doc(userRef.id), { pinHash, failedAttempts: 0, lockedUntil: null }, { merge: true });
-    // Drop any plain-text PIN left from before the migration.
-    batch.update(userRef, { pin: FieldValue.delete() });
-    await batch.commit();
 
+    if (hasPin) {
+      const pinHash = await hashPin(body.pin as string);
+      batch.set(db.collection(USER_SECRETS).doc(userRef.id), { pinHash, failedAttempts: 0, lockedUntil: null }, { merge: true });
+      // Drop any plain-text PIN left from before the migration.
+      batch.update(userRef, { pin: FieldValue.delete() });
+    }
+
+    if (profileFields.length > 0) {
+      const current = (await userRef.get()).data() ?? {};
+      const merged = {
+        firstName: profile.firstName ?? current.firstName ?? '',
+        lastName: profile.lastName ?? current.lastName ?? '',
+        facilityName: profile.facilityName ?? current.facilityName ?? '',
+      };
+      batch.update(userRef, { ...profile, loginKey: buildLoginKey(merged.firstName, merged.lastName, merged.facilityName) });
+    }
+
+    await batch.commit();
     return NextResponse.json({ ok: true });
   } catch (error) {
-    return errorResponse(error, 'PIN reset failed');
+    return errorResponse(error, 'Updating user failed');
   }
 }
 
