@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from '@/hooks/use-toast';
 import { LogIn, Eye, EyeOff } from 'lucide-react';
-import { PARTY_CHECKIN_FLAG_KEY, PARTY_CHECKIN_QUERY_KEY, PARTY_CHECKIN_QUERY_VALUE } from '@/lib/partyCheckIn';
+import { PARTY_CHECKIN_QUERY_KEY, PARTY_CHECKIN_QUERY_VALUE, setPartyCheckInIntent } from '@/lib/partyCheckIn';
 
 export default function LoginPage() {
   const { state, isAdmin } = useAppContext();
@@ -28,7 +28,9 @@ export default function LoginPage() {
     if (typeof window === 'undefined') return;
     const statusQuery = new URLSearchParams(window.location.search).get(PARTY_CHECKIN_QUERY_KEY);
     if (statusQuery === PARTY_CHECKIN_QUERY_VALUE) {
-      localStorage.setItem(PARTY_CHECKIN_FLAG_KEY, 'true');
+      // Also notifies AppProvider, so an already-signed-in user is checked
+      // in right away instead of waiting for a fresh PIN login.
+      setPartyCheckInIntent();
     }
   }, []);
 

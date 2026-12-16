@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { PARTY_CHECKIN_FLAG_KEY, PARTY_CHECKIN_QUERY_KEY, PARTY_CHECKIN_QUERY_VALUE } from '@/lib/partyCheckIn';
+import { PARTY_CHECKIN_QUERY_KEY, PARTY_CHECKIN_QUERY_VALUE, setPartyCheckInIntent } from '@/lib/partyCheckIn';
 
 export default function AtPartyRedirectPage() {
   const router = useRouter();
@@ -11,7 +11,7 @@ export default function AtPartyRedirectPage() {
     if (typeof window === 'undefined') return;
 
     // Remember intent so login can mark the user as at_party
-    localStorage.setItem(PARTY_CHECKIN_FLAG_KEY, 'true');
+    setPartyCheckInIntent();
     router.replace(`/login?${PARTY_CHECKIN_QUERY_KEY}=${PARTY_CHECKIN_QUERY_VALUE}`);
   }, [router]);
 

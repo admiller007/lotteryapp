@@ -103,6 +103,7 @@ export type AuctionAction =
   | { type: 'SYNC_USER_ALLOCATIONS'; payload: { userId: string; allocatedTickets: Record<string, number> } }
   | { type: 'LOAD_USER_ALLOCATIONS'; payload: { userId: string; allocatedTickets: Record<string, number> } }
   | { type: 'UPDATE_PROFILE_PICTURE'; payload: { userId: string; profilePictureUrl: string } }
+  | { type: 'UPDATE_CURRENT_USER_STATUS'; payload: { userId: string; status: 'inactive' | 'working' | 'at_party' } }
   | { type: 'SYNC_WINNERS_FROM_FIREBASE'; payload: Record<string, string[]> }
   | { type: 'UPSERT_ALL_USERS'; payload: Record<string, DirectoryUser> }
   | { type: 'RESOLVE_WINNER_CONFLICT'; payload: { conflictId: string; keepPrizeId: string; dropPrizeId: string; userId: string } };

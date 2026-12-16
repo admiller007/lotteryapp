@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app';
 import { connectAuthEmulator, getAuth, signInWithCustomToken } from 'firebase/auth';
 import { POST as login } from '../src/app/api/auth/login/route';
+import { POST as partyCheckIn } from '../src/app/api/auth/party-check-in/route';
 import { POST as allocate } from '../src/app/api/allocations/route';
 import { POST as createUsers } from '../src/app/api/admin/users/route';
 import { DELETE as deleteUser, PATCH as resetPin } from '../src/app/api/admin/users/[id]/route';
@@ -142,6 +143,48 @@ describe('login', () => {
     await seedLegacyUser('u1', { firstName: 'Pat', lastName: 'Y', facilityName: 'HQ', pin: '1', status: 'inactive' });
     const res = await doLogin('Pat', 'Y', 'HQ', '1', { partyCheckIn: true });
     assert.equal(res.body.user.status, 'at_party');
+  });
+});
+
+describe('party check-in (already signed in)', () => {
+  const call = async (body: unknown, token?: string) => {
+    const res = await partyCheckIn(post('/api/auth/party-check-in', body, token));
+    return { status: res.status, body: await res.json() };
+  };
+
+  test('flips an inactive signed-in user to at_party, and is idempotent', async () => {
+    await seedLegacyUser('u1', { firstName: 'Pat', lastName: 'Y', facilityName: 'HQ', pin: '1', status: 'inactive' });
+    // Signed in without the party flag (the already-signed-in case).
+    const { token } = await loginToken('Pat', 'Y', 'HQ', '1');
+    assert.equal((await db.collection('users').doc('u1').get()).data()!.status, 'inactive');
+
+    const res = await call({}, token);
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.equal(res.body.status, 'at_party');
+    assert.equal(res.body.user.id, 'u1');
+    assert.equal(res.body.user.status, 'at_party');
+    assert.equal((await db.collection('users').doc('u1').get()).data()!.status, 'at_party');
+
+    // Already at the party: still success, no change.
+    assert.equal((await call({}, token)).status, 200);
+    assert.equal((await db.collection('users').doc('u1').get()).data()!.status, 'at_party');
+  });
+
+  test('requires a login and ignores any client-supplied user id or status', async () => {
+    await seedLegacyUser('alice', { firstName: 'Alice', lastName: 'A', facilityName: 'HQ', pin: '1', status: 'inactive' });
+    await seedLegacyUser('bob', { firstName: 'Bob', lastName: 'B', facilityName: 'HQ', pin: '2', status: 'inactive' });
+
+    assert.equal((await call({})).status, 401);
+    assert.equal((await call({}, 'forged-token')).status, 401);
+
+    const { token } = await loginToken('Alice', 'A', 'HQ', '1');
+    // Trying to check in Bob (or set some other status) only affects Alice,
+    // the user named by the verified token.
+    const res = await call({ userId: 'bob', status: 'working' }, token);
+    assert.equal(res.status, 200);
+    assert.equal(res.body.user.id, 'alice');
+    assert.equal((await db.collection('users').doc('alice').get()).data()!.status, 'at_party');
+    assert.equal((await db.collection('users').doc('bob').get()).data()!.status, 'inactive');
   });
 });
 

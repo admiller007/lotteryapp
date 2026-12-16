@@ -26,6 +26,11 @@ async function request<T>(path: string, method: string, body?: unknown): Promise
   return data as T;
 }
 
+// Marks the signed-in user as "at the party" (server verifies the ID token
+// and derives the user from it; no user id is sent).
+export const partyCheckInApi = () =>
+  request<{ ok: true; status: 'at_party' }>('/api/auth/party-check-in', 'POST', {});
+
 export const allocateTicketsApi = (input: { prizeId: string; tickets: number; userId?: string }) =>
   request<{ allocatedTickets: Record<string, number>; totalTicketsInPrize: number }>('/api/allocations', 'POST', input);
 

@@ -5,7 +5,11 @@ import React, { createContext, useContext, useReducer, useMemo, useEffect, useRe
 import type { Prize, AppUser, AuctionContextState, AuctionAction, PrizeTier, DirectoryUser } from '@/lib/types';
 import type { FirebasePrize, FirebaseUser } from '@/lib/firebaseService';
 import { toast } from '@/hooks/use-toast';
-import { PARTY_CHECKIN_FLAG_KEY } from '@/lib/partyCheckIn';
+import {
+  PARTY_CHECKIN_INTENT_EVENT,
+  clearPartyCheckInIntent,
+  hasPartyCheckInIntent,
+} from '@/lib/partyCheckIn';
 
 // Older versions saved the whole app state, including every user's PIN, here.
 const LEGACY_STORAGE_KEY = 'lotteryAppState';
@@ -871,6 +875,19 @@ const auctionReducer = (state: AuctionContextState, action: AuctionAction): Auct
         },
       };
     }
+    case 'UPDATE_CURRENT_USER_STATUS': {
+      const { userId, status } = action.payload;
+      if (!state.currentUser || state.currentUser.id !== userId) {
+        return state;
+      }
+      return {
+        ...state,
+        currentUser: {
+          ...state.currentUser,
+          status,
+        },
+      };
+    }
     case 'SYNC_WINNERS_FROM_FIREBASE': {
       return {
         ...state,
@@ -897,6 +914,45 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     currentUserIdRef.current = state.currentUser?.id ?? null;
   }, [state.currentUser]);
+
+  // Party check-in for people who are already signed in when they open the
+  // party QR/link. The flag is normally consumed by a fresh PIN login; if a
+  // session is restored (or the flag is set after load) it would otherwise
+  // sit unused and the user would land on "Account Inactive". Attempt at
+  // most once per user per page load so a failing endpoint can't loop; on
+  // failure the flag stays set for the next load or a fresh login.
+  const partyCheckInAttemptedRef = useRef<Set<string>>(new Set());
+  const consumePartyCheckIn = React.useCallback(async (userId: string, status: string | undefined) => {
+    if (!hasPartyCheckInIntent()) return false;
+    if (status === 'at_party') {
+      clearPartyCheckInIntent();
+      return true;
+    }
+    if (partyCheckInAttemptedRef.current.has(userId)) return false;
+    partyCheckInAttemptedRef.current.add(userId);
+    try {
+      const { partyCheckInApi } = await import('@/lib/apiClient');
+      await partyCheckInApi();
+      clearPartyCheckInIntent();
+      dispatch({ type: 'UPDATE_CURRENT_USER_STATUS', payload: { userId, status: 'at_party' } });
+      return true;
+    } catch (error) {
+      console.error('Party check-in failed:', error);
+      return false;
+    }
+  }, []);
+
+  // Covers the flag being set after the session was restored (the login and
+  // at-party pages fire PARTY_CHECKIN_INTENT_EVENT when they set it), and a
+  // restored user whose check-in has not run yet.
+  useEffect(() => {
+    const user = state.currentUser;
+    if (!user) return;
+    const run = () => { void consumePartyCheckIn(user.id, user.status); };
+    run();
+    window.addEventListener(PARTY_CHECKIN_INTENT_EVENT, run);
+    return () => window.removeEventListener(PARTY_CHECKIN_INTENT_EVENT, run);
+  }, [state.currentUser, consumePartyCheckIn]);
 
   // The signed-in user comes from Firebase Auth, which only the server's
   // login route can start (it checks the PIN). Admin rights come from the
@@ -937,7 +993,21 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
             return;
           }
 
-          const profile = profileSnap.data() as FirebaseUser;
+          let profile = profileSnap.data() as FirebaseUser;
+
+          // Already signed in when the party link was opened: consume the
+          // intent now, before LOGIN_SUCCESS, so an inactive user is not
+          // bounced to /inactive first. Reload the profile afterwards so
+          // state carries the server's updated status.
+          if (hasPartyCheckInIntent()) {
+            const checkedIn = await consumePartyCheckIn(firebaseUser.uid, profile.status);
+            if (checkedIn && profile.status !== 'at_party') {
+              const freshSnap = await getDoc(doc(db, 'users', firebaseUser.uid));
+              profile = freshSnap.exists()
+                ? (freshSnap.data() as FirebaseUser)
+                : { ...profile, status: 'at_party' };
+            }
+          }
           const user: AppUser = {
             id: firebaseUser.uid,
             firstName: profile.firstName,
@@ -1284,7 +1354,7 @@ export const useFirebaseLogin = () => {
   // with it fires the auth listener in AppProvider, which loads the profile
   // and dispatches LOGIN_SUCCESS.
   const loginWithFirebase = async (firstName: string, lastName: string, facilityName: string, pin: string) => {
-    const partyCheckIn = typeof window !== 'undefined' && localStorage.getItem(PARTY_CHECKIN_FLAG_KEY) === 'true';
+    const partyCheckIn = hasPartyCheckInIntent();
     try {
       const response = await fetch('/api/auth/login', {
         method: 'POST',
@@ -1297,7 +1367,7 @@ export const useFirebaseLogin = () => {
         return;
       }
 
-      if (partyCheckIn) localStorage.removeItem(PARTY_CHECKIN_FLAG_KEY);
+      if (partyCheckIn) clearPartyCheckInIntent();
       const [{ auth }, { signInWithCustomToken }] = await Promise.all([import('@/lib/firebase'), import('firebase/auth')]);
       await signInWithCustomToken(auth, data.token);
     } catch (error) {
