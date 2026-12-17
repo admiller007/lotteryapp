@@ -201,6 +201,17 @@ export const setAllocationsOpen = async (open: boolean): Promise<void> => {
   );
 };
 
+// Whether winners have been drawn (i.e. the auction is closed). A missing doc
+// means the auction is open, so drawing winners clears this and resetting
+// removes it again. Like allocationsOpen, every screen follows it live.
+export const setAuctionOpen = async (open: boolean): Promise<void> => {
+  await setDoc(
+    doc(db, ...LOTTERY_SETTINGS_PATH),
+    { auctionOpen: open, updatedAt: Timestamp.now() },
+    { merge: true }
+  );
+};
+
 // Which animation the winner draw uses ('slot' or 'wheel'), for every screen.
 export const setDrawStyle = async (drawStyle: 'slot' | 'wheel'): Promise<void> => {
   await setDoc(
