@@ -362,10 +362,10 @@ const auctionReducer = (state: AuctionContextState, action: AuctionAction): Auct
         };
       }
 
-      // Save all winners to Firebase
-      import('@/lib/firebaseService').then(async ({ saveWinners }) => {
+      // Save all winners to Firebase and mark the auction closed.
+      import('@/lib/firebaseService').then(async ({ saveWinners, setAuctionOpen }) => {
         try {
-          await saveWinners(updatedWinners);
+          await Promise.all([saveWinners(updatedWinners), setAuctionOpen(false)]);
         } catch (error) {
           console.error('Failed to save all winners to Firebase:', error);
         }
@@ -538,10 +538,11 @@ const auctionReducer = (state: AuctionContextState, action: AuctionAction): Auct
     case 'RESET_AUCTION': {
       if (!state.currentUser || !state.currentUser.isAdmin) return state; 
       
-      // Clear allocations, prize entries, and winners from Firebase
-      import('@/lib/firebaseService').then(async ({ resetAuctionData }) => {
+      // Clear allocations, prize entries, and winners from Firebase, and
+      // reopen the auction.
+      import('@/lib/firebaseService').then(async ({ resetAuctionData, setAuctionOpen }) => {
         try {
-          await resetAuctionData();
+          await Promise.all([resetAuctionData(), setAuctionOpen(true)]);
         } catch (error) {
           console.error('Failed to reset auction data in Firebase:', error);
           toast({ title: "Reset failed", description: "Couldn't clear lottery data in Firebase. Please try again.", variant: "destructive" });
@@ -631,6 +632,10 @@ const auctionReducer = (state: AuctionContextState, action: AuctionAction): Auct
     case 'SET_ALLOCATIONS_OPEN': {
       if (state.allocationsOpen === action.payload.open) return state;
       return { ...state, allocationsOpen: action.payload.open };
+    }
+    case 'SET_AUCTION_OPEN': {
+      if (state.isAuctionOpen === action.payload.open) return state;
+      return { ...state, isAuctionOpen: action.payload.open };
     }
     case 'SET_DRAW_STYLE': {
       if (state.drawStyle === action.payload.drawStyle) return state;
@@ -1195,6 +1200,10 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
           (snap) => {
             const open = !snap.exists() || snap.data().allocationsOpen !== false;
             dispatch({ type: 'SET_ALLOCATIONS_OPEN', payload: { open } });
+            // Whether winners have been drawn. Kept live so every screen agrees
+            // the auction is closed after a draw (and open again after a reset).
+            const auctionOpen = !snap.exists() || snap.data().auctionOpen !== false;
+            dispatch({ type: 'SET_AUCTION_OPEN', payload: { open: auctionOpen } });
             // Admin's choice of draw animation, so the projector follows it live.
             const drawStyle = snap.exists() && snap.data().drawStyle === 'wheel' ? 'wheel' : 'slot';
             dispatch({ type: 'SET_DRAW_STYLE', payload: { drawStyle } });

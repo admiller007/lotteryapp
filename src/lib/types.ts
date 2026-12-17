@@ -90,6 +90,7 @@ export type AuctionAction =
   | { type: 'DRAW_TIER_WINNERS'; payload: { tierId: string } }
   | { type: 'RESET_AUCTION' }
   | { type: 'SET_ALLOCATIONS_OPEN'; payload: { open: boolean } }
+  | { type: 'SET_AUCTION_OPEN'; payload: { open: boolean } }
   | { type: 'SET_DRAW_STYLE'; payload: { drawStyle: DrawStyle } }
   | { type: 'REDRAW_PRIZE_WINNER'; payload: { prizeId: string; winnerId?: string } }
   | { type: 'LOGIN_SUCCESS'; payload: { user: AppUser; userName: string } }
