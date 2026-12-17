@@ -1221,14 +1221,6 @@ export default function AdminPage() {
                       <RefreshCcw className={`h-4 w-4 mr-2 ${loadingUsers ? 'animate-spin' : ''}`} />
                       Refresh
                     </Button>
-                    <Button
-                      onClick={handleBulkUpdateToInactive}
-                      variant="destructive"
-                      size="sm"
-                      disabled={bulkUpdating}
-                    >
-                      {bulkUpdating ? 'Updating...' : 'Set All Inactive'}
-                    </Button>
                   </div>
                 </div>
                 <div className="max-h-60 overflow-y-auto">
@@ -1353,6 +1345,34 @@ export default function AdminPage() {
                       ))}
                     </div>
                   )}
+                </div>
+              </div>
+
+              <div className="border-t pt-6 space-y-3">
+                <h3 className="text-lg font-semibold text-destructive">Danger Zone</h3>
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded border border-destructive/40 p-3">
+                  <p className="text-sm text-muted-foreground">
+                    Set every non-admin user to Inactive. Use this to reset statuses before a new event.
+                  </p>
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button variant="destructive" size="sm" disabled={bulkUpdating} className="shrink-0">
+                        {bulkUpdating ? 'Updating...' : 'Set All Inactive'}
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Set all users to Inactive?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          Every non-admin user who is Working or At Party will be set to Inactive. Their statuses can only be set back one user at a time.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleBulkUpdateToInactive}>Set All Inactive</AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
                 </div>
               </div>
             </CardContent>
